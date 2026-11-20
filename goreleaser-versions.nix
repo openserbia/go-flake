@@ -709,4 +709,16 @@
     "linux-ppc64"   = "40e6d80db621dc92c3422b227fcceb679af5ba8ae094599abbec2d4a7ce2ed2a";
     "linux-riscv64" = "72928916d670beef71e2e6232627f511abfac08a47673fead8800f8a5c70e84f";
   };
+  "2.20.3" = {
+    "darwin-all"    = "e2c896685fcdb3ec255ce30e86ab073d56f3c02eb539061e749e98d9be1fc2b6";
+    "darwin-amd64"  = "8c7ac7f542f3048b2bd87bb49e2f189174087296beee99aad132d58e49660973";
+    "darwin-arm64"  = "c1423474ab35ab6d7669d87d403dc9ddebf6013a11d3de7309ba840765a19af1";
+    "linux-386"     = "1b6d5f9b86509c74f554334baa8c615fd1de41c22b2587dddf67b72e763df44c";
+    "linux-amd64"   = "a36d5d7d07a5e538e052cef2a9f93f1cd4af493cf5a3712b9177c1ebe360f0e7";
+    "linux-arm64"   = "cfce0afc7bcc14447df211cc10c0012cfc395646070bcf23e840b16cbce6d204";
+    "linux-armv7"   = "092e890b50f1fafd9580b43733ad1895355e5bb5d12b4f73af4268d7107435e8";
+    "linux-loong64" = "05d527a7d524879ac219b44c8a5005e11fcd8d685a471812fbb30ca8dbd56972";
+    "linux-ppc64"   = "777770403ddfb28c97bfd0c8de7a78dff929471d24d29ee04af5aea80206e98a";
+    "linux-riscv64" = "60cd4a96a865c98a58f5d5a50909c59038062b1b8fbd910bc759a046d56b08bf";
+  };
 }
