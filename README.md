@@ -231,6 +231,19 @@ build time — no intermediate proxy, URLs point at `go.dev` and
 chain is two-step: the source tarball SHA pins the GitHub archive, and the
 vendor hash pins the resolved Go module set against go.sum at build time.
 
+## Keeping consumers on the newest Go patch
+
+[`.github/workflows/bump-go.yml`](./.github/workflows/bump-go.yml) is a
+reusable workflow a consumer repo calls on a daily schedule. It finds every
+`go-flake#go_X_Y_Z` pin in the repo's `devbox.json` files (the root one and
+`ci/devbox.json` alike), moves each to the newest `X.Y.*` in `versions.nix`,
+regenerates the `devbox.lock` beside it, runs the tests, pushes to `main`
+and dispatches the repo's deploy workflow. It moves patch releases only; a new
+minor stays a manual bump. A failure opens one issue labelled `go-bump` in
+the consumer repo. The caller is a few lines; see the comment at the top of
+the workflow. Pin it by commit SHA, as the org's action policy requires.
+Dependabot's `github-actions` updates move that pin.
+
 ## Why this exists
 
 When CVEs land in the Go stdlib (DNS resolver, `net/mail`, HTTP/2, etc.),

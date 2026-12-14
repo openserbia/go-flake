@@ -1,0 +1,159 @@
+# Reusable: bump a repo's pinned Go to the newest patch release this flake
+# mirrors, and deploy the result.
+#
+# Consumers pin Go as `github:openserbia/go-flake#go_X_Y_Z` in one or more
+# devbox.json files (the root one for development, ci/devbox.json for the
+# image build). This job finds every such pin in the calling repo, moves it
+# to the newest X.Y.* in versions.nix, regenerates each devbox.lock, runs
+# the tests, pushes to main, and starts the repo's deploy workflow.
+#
+# Patch releases only. A new minor (1.27 -> 1.28) can change language and
+# vet rules and stays a person's decision. Pins on different minors in one
+# repo are each moved within their own minor.
+#
+# A push made with GITHUB_TOKEN does not start other workflows, hence the
+# explicit deploy dispatch. A failure opens (or comments on) one issue
+# labelled go-bump in the calling repo.
+#
+# Caller (daily; the SHA pin is what the org's action policy requires):
+#
+#   on:
+#     schedule: [{cron: "17 7 * * *"}]
+#     workflow_dispatch:
+#   permissions: {contents: write, issues: write, actions: write}
+#   jobs:
+#     bump:
+#       uses: openserbia/go-flake/.github/workflows/bump-go.yml@<sha>
+#       with:
+#         deploy-workflow: deploy.yml
+name: Bump Go
+
+on:
+  workflow_call:
+    inputs:
+      deploy-workflow:
+        description: Workflow file to dispatch after the push; empty for none.
+        type: string
+        default: ""
+      test-command:
+        description: Run after the bump and before the push; empty to skip.
+        type: string
+        default: devbox run -- task test
+
+permissions:
+  contents: read
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      actions: write
+    concurrency:
+      group: bump-go-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1  # zizmor: ignore[artipacked] job pushes with git
+        with:
+          ref: main
+
+      # Rewrites the pins in place; devbox is not needed for that, so a repo
+      # already on the newest patch never pays for installing Nix.
+      - name: Move Go pins to the newest patch
+        id: bump
+        run: |
+          set -euo pipefail
+          versions=$(curl -fsSL --retry 5 --retry-all-errors \
+            https://raw.githubusercontent.com/openserbia/go-flake/main/versions.nix \
+            | sed -nE 's/^  "([0-9]+\.[0-9]+\.[0-9]+)" = \{.*/\1/p')
+          changed_files=()
+          summary=()
+          while IFS= read -r f; do
+            while IFS= read -r pin; do
+              cur=${pin#go-flake#go_}
+              cur=${cur//_/.}
+              minor=${cur%.*}
+              newest=$(printf '%s\n' "$versions" | grep -E "^${minor//./\\.}\.[0-9]+$" | sort -V | tail -1)
+              if [ -n "$newest" ] && [ "$(printf '%s\n%s\n' "$cur" "$newest" | sort -V | tail -1)" != "$cur" ]; then
+                sed -i "s/go-flake#go_${cur//./_}\"/go-flake#go_${newest//./_}\"/" "$f"
+                changed_files+=("$f")
+                summary+=("$cur -> $newest")
+              fi
+            done < <(grep -oE 'go-flake#go_[0-9]+_[0-9]+_[0-9]+' "$f" | sort -u)
+          done < <(git ls-files '*devbox.json')
+          if [ ${#changed_files[@]} -eq 0 ]; then
+            echo "Go pins are on the newest patch release"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          to=$(printf '%s\n' "${summary[@]}" | sed 's/.* -> //' | sort -uV | tr '\n' ' ' | sed 's/ $//')
+          from=$(printf '%s\n' "${summary[@]}" | sed 's/ -> .*//' | sort -uV | tr '\n' ' ' | sed 's/ $//')
+          dirs=$(printf '%s\n' "${changed_files[@]}" | xargs -n1 dirname | sort -u | tr '\n' ' ')
+          echo "Go $from -> $to in: ${changed_files[*]}"
+          {
+            echo "changed=true"
+            echo "from=$from"
+            echo "to=$to"
+            echo "dirs=$dirs"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Install Devbox
+        if: steps.bump.outputs.changed == 'true'
+        uses: jetify-com/devbox-install-action@8c6a66ed6273138b1915457069de78cb52fe3bd7 # v0.15.0
+        with:
+          enable-cache: false
+
+      # devbox install resolves the new flake attribute and rewrites the
+      # lock entry (the resolved commit and narHash only devbox can compute).
+      - name: Regenerate the locks
+        if: steps.bump.outputs.changed == 'true'
+        env:
+          DIRS: ${{ steps.bump.outputs.dirs }}
+        run: |
+          set -euo pipefail
+          for d in $DIRS; do
+            devbox install -c "$d"
+            devbox run -c "$d" -- go version
+          done
+
+      - name: Test
+        if: steps.bump.outputs.changed == 'true' && inputs.test-command != ''
+        env:
+          TEST_COMMAND: ${{ inputs.test-command }}
+        run: bash -euo pipefail -c "$TEST_COMMAND"
+
+      - name: Commit and push
+        if: steps.bump.outputs.changed == 'true'
+        env:
+          FROM: ${{ steps.bump.outputs.from }}
+          TO: ${{ steps.bump.outputs.to }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git ls-files -z '*devbox.json' '*devbox.lock' | xargs -0 git add --
+          git commit -q -m "build: Go $TO" -m "Automatic patch bump from Go $FROM (openserbia/go-flake bump-go workflow)."
+          git push origin HEAD:main
+
+      - name: Deploy
+        if: steps.bump.outputs.changed == 'true' && inputs.deploy-workflow != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_WORKFLOW: ${{ inputs.deploy-workflow }}
+        run: gh workflow run "$DEPLOY_WORKFLOW" --ref main
+
+      - name: Report a failed bump
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create go-bump --color FBCA04 --description "Automatic Go bump needs a person" 2>/dev/null || true
+          body="The automatic Go bump failed: ${RUN_URL}"
+          existing=$(gh issue list --label go-bump --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "Automatic Go bump failed" --label go-bump --body "$body"
+          fi
