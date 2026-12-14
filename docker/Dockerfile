@@ -46,11 +46,18 @@ RUN curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 \
 # and a mismatch merely costs the download.
 WORKDIR /warm
 COPY devbox.json ./
+# The warm step resolves the flake's unversioned attributes at build time,
+# so its inputs (this file and devbox.json) do not change when the flake
+# mirrors a new Go, and a BuildKit cache hit kept the old toolchain: the
+# 2026-12-10 build reused the 2026-12-09 layer. docker.yml passes the
+# go-flake commit, so each commit warms afresh.
+ARG GO_FLAKE_REV=unset
 # devbox install realises a stdenv, the upstream tarballs, and a nixpkgs
 # checkout, then leaves the build-only paths in the store. Pin the flake
 # inputs that were actually fetched so the next eval does not re-download
 # nixpkgs, then drop everything the profile does not reference.
-RUN devbox install \
+RUN echo "go-flake ${GO_FLAKE_REV}" \
+ && devbox install \
  && devbox run -- go version \
  && devbox run -- golangci-lint version \
  && devbox run -- task --version \

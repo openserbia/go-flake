@@ -57,6 +57,7 @@ jobs:
           push: true
           build-args: |
             DEVBOX_VERSION=${{ env.DEVBOX_VERSION }}
+            GO_FLAKE_REV=${{ github.sha }}
           tags: |
             ${{ env.IMAGE }}:devbox${{ env.DEVBOX_VERSION }}
             ${{ env.IMAGE }}:latest
