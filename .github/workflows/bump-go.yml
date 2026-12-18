@@ -39,6 +39,10 @@ on:
         description: Run after the bump and before the push; empty to skip.
         type: string
         default: devbox run -- task test
+    secrets:
+      go-mod-token:
+        description: Optional read-only PAT for private Go modules (passed as GH_MOD_TOKEN).
+        required: false
 
 permissions:
   contents: read
@@ -120,6 +124,7 @@ jobs:
       - name: Test
         if: steps.bump.outputs.changed == 'true' && inputs.test-command != ''
         env:
+          GH_MOD_TOKEN: ${{ secrets.go-mod-token }}
           TEST_COMMAND: ${{ inputs.test-command }}
         run: bash -euo pipefail -c "$TEST_COMMAND"
 
