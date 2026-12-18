@@ -3,7 +3,6 @@
   "packages": {
     "github:openserbia/go-flake#go": "",
     "github:openserbia/go-flake#golangci-lint": "",
-    "github:openserbia/go-flake#govulncheck": "",
-    "go-task": "3.48.0"
+    "github:openserbia/go-flake#govulncheck": ""
   }
 }
