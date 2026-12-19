@@ -67,4 +67,8 @@
     src    = "sha256-vq8RSqSoPmDT/l6izYdM0a6SVJyaIbZ8gsXbgkFPaOw=";
     vendor = null;
   };
+  "1.28.0" = {
+    src    = "sha256-spmrmbSI3/k8gX82ndMOI+bNnSF+1sPGjcZK30peww8=";
+    vendor = null;
+  };
 }

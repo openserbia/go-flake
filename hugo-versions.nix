@@ -99,4 +99,8 @@
     "linux-amd64" = "b05a8b1bb32e36b4e87e83b9f3ea26ccb1376c52385b9e9b919ddcf4832ad57f";
     "linux-arm64" = "a8b0618de7db91fddc5f865ad85a45e50722452a09b988a6b74c569ac6b5b931";
   };
+  "0.172.4" = {
+    "linux-amd64" = "e7a5c3373338eea0dad89f13a612ea2885cf60b25d72f33ce772f4a6f9a82a14";
+    "linux-arm64" = "71d0878bd8bc87d4e7ea287286cba5d2d12bb54a81f58a630323fe425eb8c0a6";
+  };
 }
