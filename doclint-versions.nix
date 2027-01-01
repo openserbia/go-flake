@@ -143,4 +143,10 @@
     "linux-amd64"  = "1fe882e580ad25aa3b41b4bedc3938e0e45d0f28ba208ad3643d14d04395d952";
     "linux-arm64"  = "717d0c73236beefe32857778f5864bcbd075b0d80db797515e5467be022d9238";
   };
+  "0.10.0" = {
+    "darwin-amd64" = "e29b82ee5c3b1ec1b84f8c3612ab37663d9b0d3dd5ada8371ed65b7e2bab7b30";
+    "darwin-arm64" = "fe4c67f9c3759b3392cbfe2a64e052defb4abfd57e6d0c3cf47248ffc1e3b5dc";
+    "linux-amd64"  = "3577dd0d80085f2866ab61a59526ec88d0808a4501034c136f17805bab317288";
+    "linux-arm64"  = "6c5d7bf28de504b091f8e8d02e4504b68cafe66d92596750686f1abf7e56706e";
+  };
 }
